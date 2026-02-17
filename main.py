@@ -9,9 +9,8 @@ from sklearn.preprocessing import MinMaxScaler
 
 st.set_page_config(page_title="Small Business Dashboards", layout="wide")
 
-# -----------------------
 # Recommendation helpers
-# -----------------------
+
 from dataclasses import dataclass
 
 @dataclass
@@ -41,9 +40,8 @@ def show_recs(title, recs):
             st.caption(f"Why: {r.why}")
             st.write(f"How: {r.how}")
 
-# -----------------------
 # Helpers / Config
-# -----------------------
+
 SALES_REQUIRED_COLS = [
     "order_id","order_date","customer_id","product","category",
     "units","price","discount","channel","region"
@@ -58,7 +56,6 @@ WEB_COLS = [
 
 @st.cache_data(show_spinner=False)
 def _parse_date(s):
-    # robust parse: coerce errors to NaT
     return pd.to_datetime(s, errors="coerce", infer_datetime_format=True)
 
 def validate_columns(df, required_cols, label):
@@ -136,7 +133,7 @@ def resample_sales(df, grain):
     return g.reset_index(names="date")
 
 def cohort_retention(sales_df):
-    # Order-level cohorts by customer first purchase month
+    # Order level cohorts by customer first purchase month
     sdf = sales_df[["customer_id","order_date","revenue"]].copy()
     sdf["order_month"] = sdf["order_date"].values.astype("datetime64[M]")
     first = sdf.groupby("customer_id")["order_month"].min().rename("cohort")
@@ -195,9 +192,8 @@ def percent_delta(curr, prev):
         return "—"
     return f"{(curr - prev) / prev:.1%}"
 
-# -----------------------
 # UI: Sidebar
-# -----------------------
+
 st.sidebar.title("Data Uploads")
 sales_file = st.sidebar.file_uploader("Sales CSV (required)", type=["csv"])
 cust_file  = st.sidebar.file_uploader("Customers CSV (optional)", type=["csv"])
@@ -212,12 +208,11 @@ with st.sidebar.expander("Customers"):
 with st.sidebar.expander("Web Analytics"):
     st.code(", ".join(WEB_COLS))
 
-st.title("📊 Small Business Dashboards")
+st.title("Small Business Dashboards")
 st.caption("Upload your data to view sales performance, customer trends, and web analytics.")
 
-# -----------------------
 # Load & Validate
-# -----------------------
+
 sales = customers = web = None
 if sales_file:
     sales = pd.read_csv(sales_file)
@@ -248,9 +243,8 @@ if sales is None:
 if customers is not None:
     sales = sales.merge(customers[["customer_id","signup_date","segment"]], on="customer_id", how="left")
 
-# -----------------------
 # Global Filters
-# -----------------------
+
 st.subheader("Filters")
 c1, c2, c3, c4 = st.columns(4)
 with c1:
@@ -278,9 +272,8 @@ st.markdown("### Date Range")
 start_d, end_d, grain = period_selector(sales_f, "order_date")
 sales_f = sales_f[(sales_f["order_date"]>=start_d) & (sales_f["order_date"]<=end_d)]
 
-# -----------------------
 # KPIs
-# -----------------------
+
 st.markdown("## Overview KPIs")
 series = resample_sales(sales_f, grain)
 if len(series) == 0:
@@ -304,9 +297,8 @@ else:
     kpi_card("Units", curr_units, percent_delta(curr_units, prev_units), "Units sold")
     kpi_card("AOV", curr_aov, percent_delta(curr_aov, prev_aov), "Average order value", fmt="${:,.2f}")
 
-# -----------------------
 # Sales Dashboard
-# -----------------------
+
 st.markdown("## 🛒 Sales Performance")
 
 c1, c2 = st.columns([2,1])
@@ -339,9 +331,8 @@ with c6:
 
 st.divider()
 
-# -----------------------
 # Sales: rule-based suggestions
-# -----------------------
+
 sales_recs = []
 
 if len(series) >= 3:
@@ -425,9 +416,8 @@ if "region" in sales_f.columns and "channel" in sales_f.columns:
 
 show_recs("Sales Recommendations", sales_recs)
 
-# -----------------------
 # Customer Trends / Retention
-# -----------------------
+
 st.markdown("## 👥 Customer Trends & Retention")
 
 # Repeat purchase rate, new vs returning
@@ -476,9 +466,8 @@ if not clv.empty:
 
 st.divider()
 
-# -----------------------
 # Customers: suggestions
-# -----------------------
+
 cust_recs = []
 
 # Repeat rate (requires cust_orders from your existing code)
@@ -535,9 +524,8 @@ if rfm_exists:
 
 show_recs("Customer & Retention Recommendations", cust_recs)
 
-# -----------------------
 # Web Analytics Dashboard
-# -----------------------
+
 st.markdown("## 🌐 Web Analytics")
 if web is None or web.empty:
     st.info("Optionally upload **Web Analytics** CSV to see traffic, conversion, bounce rate, and source/medium insights.")
@@ -586,9 +574,8 @@ else:
                            title="Source/Medium Efficiency (bubble = sessions)")
         st.plotly_chart(figw3, use_container_width=True)
 
-# -----------------------
 # Web Analytics: suggestions
-# -----------------------
+
 web_recs = []
 if "web_f" in locals() and web_f is not None and not web_f.empty:
     total_sessions = web_f["sessions"].sum()
@@ -647,9 +634,8 @@ if "web_f" in locals() and web_f is not None and not web_f.empty:
 
 show_recs("Web Recommendations", web_recs)
 
-# -----------------------
 # Tables / Exports
-# -----------------------
+
 st.markdown("## 📄 Tables & Export")
 with st.expander("Detailed Orders (filtered)"):
     st.dataframe(
